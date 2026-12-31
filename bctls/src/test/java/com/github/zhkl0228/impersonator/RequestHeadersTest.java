@@ -9,27 +9,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What {@code fillRequestHeaders} does with headers the caller already set.
- * <p>
- * The profiles used to put their navigation values unconditionally, so a fetch the caller had
- * described as {@code Sec-Fetch-Mode: cors} with a JSON Accept went out as a document navigation -
- * a combination no browser sends, and exactly the sort of thing a fingerprint check reads. The
- * request-context headers are the caller's to describe and the profile's only to default; the
- * identity headers stay forced, because they have to agree with the TLS fingerprint.
- * <p>
- * Asserted on the map, in insertion order, because that order is the wire order the interceptor
- * writes back. The map is seeded the way the interceptor seeds it: the caller's headers first,
- * then the user agent.
+ * Verifies {@code fillRequestHeaders} behavior for {@link FirefoxAndroid}.
  */
 public class RequestHeadersTest extends TestCase {
 
     private static ImpersonatorApi[] profiles() {
         return new ImpersonatorApi[]{
-                ImpersonatorFactory.macChrome(),
-                ImpersonatorFactory.android(),
-                ImpersonatorFactory.macFirefox(),
-                ImpersonatorFactory.macSafari(),
-                ImpersonatorFactory.ios(),
+                ImpersonatorFactory.firefoxAndroid(),
         };
     }
 
@@ -63,49 +49,18 @@ public class RequestHeadersTest extends TestCase {
         return found;
     }
 
-    /**
-     * A caller who set nothing gets exactly what they got before caller values were respected:
-     * the navigation defaults, in the browser's order. This is the compatibility promise the
-     * change is not allowed to break, so the whole order is named for each profile rather than
-     * spot-checked.
-     */
     public void testDefaultsAndOrderUnchangedWhenCallerSetsNothing() {
-        Map<String, String> chrome = fill(ImpersonatorFactory.macChrome(), new LinkedHashMap<>());
-        assertEquals(Arrays.asList("Sec-Ch-Ua", "Sec-Ch-Ua-Mobile", "Sec-Ch-Ua-Platform",
-                        "Upgrade-Insecure-Requests", "User-Agent", "Accept", "Sec-Fetch-Site",
-                        "Sec-Fetch-Mode", "Sec-Fetch-User", "Sec-Fetch-Dest", "Accept-Encoding",
-                        "Accept-Language", "Priority"),
-                names(chrome));
-        assertEquals("navigate", chrome.get("Sec-Fetch-Mode"));
-        assertEquals("document", chrome.get("Sec-Fetch-Dest"));
-        assertEquals("?1", chrome.get("Sec-Fetch-User"));
-        assertTrue(chrome.get("Accept").startsWith("text/html"));
-
-        Map<String, String> android = fill(ImpersonatorFactory.android(), new LinkedHashMap<>());
-        assertEquals(names(chrome), names(android));
-        assertEquals("?1", android.get("Sec-Ch-Ua-Mobile"));
-
-        Map<String, String> firefox = fill(ImpersonatorFactory.macFirefox(), new LinkedHashMap<>());
+        Map<String, String> firefox = fill(ImpersonatorFactory.firefoxAndroid(), new LinkedHashMap<>());
         assertEquals(Arrays.asList("User-Agent", "Accept", "Accept-Language", "Accept-Encoding",
                         "Upgrade-Insecure-Requests", "Sec-Fetch-Dest", "Sec-Fetch-Mode",
                         "Sec-Fetch-Site", "Sec-Fetch-User", "Priority", "TE"),
                 names(firefox));
         assertEquals("navigate", firefox.get("Sec-Fetch-Mode"));
-
-        Map<String, String> safari = fill(ImpersonatorFactory.macSafari(), new LinkedHashMap<>());
-        assertEquals(Arrays.asList("Sec-Fetch-Dest", "User-Agent", "Accept", "Sec-Fetch-Site",
-                        "Sec-Fetch-Mode", "Accept-Language", "Priority", "Accept-Encoding"),
-                names(safari));
-
-        Map<String, String> ios = fill(ImpersonatorFactory.ios(), new LinkedHashMap<>());
-        assertEquals(names(safari), names(ios));
+        assertEquals("document", firefox.get("Sec-Fetch-Dest"));
+        assertEquals("?1", firefox.get("Sec-Fetch-User"));
+        assertNull(value(firefox, "Sec-Ch-Ua"));
     }
 
-    /**
-     * The reported case: a JSON fetch. Every header the caller used to describe it survives, on
-     * every profile, and the navigation-only pair is not added back - Sec-Fetch-User on a cors
-     * fetch is as much of a tell as the navigate mode it replaced.
-     */
     public void testCallerRequestContextHeadersWin() {
         for (ImpersonatorApi api : profiles()) {
             Map<String, String> caller = new LinkedHashMap<>();
@@ -126,11 +81,6 @@ public class RequestHeadersTest extends TestCase {
         }
     }
 
-    /**
-     * Header names are case-insensitive and callers write them every way. A lowercase
-     * {@code sec-fetch-mode} must be recognised as the caller's value, not left in the map next
-     * to a profile-written {@code Sec-Fetch-Mode} for the interceptor to send both of.
-     */
     public void testLowercaseCallerHeadersAreNotDuplicated() {
         for (ImpersonatorApi api : profiles()) {
             Map<String, String> caller = new LinkedHashMap<>();
@@ -151,36 +101,8 @@ public class RequestHeadersTest extends TestCase {
         }
     }
 
-    /**
-     * Identity is not the caller's to redescribe per request: client hints that disagreed with
-     * the TLS fingerprint would be a worse tell than the one this change removes. The user agent
-     * seeded by the interceptor - the profile's own, or the one the client was built with -
-     * stays where the profile puts it.
-     */
-    public void testIdentityHeadersStayForced() {
-        for (ImpersonatorApi api : new ImpersonatorApi[]{
-                ImpersonatorFactory.macChrome(), ImpersonatorFactory.android()}) {
-            Map<String, String> caller = new LinkedHashMap<>();
-            caller.put("sec-ch-ua", "\"Not?A_Brand\";v=\"99\"");
-            caller.put("Sec-Ch-Ua-Platform", "\"Windows\"");
-            Map<String, String> headers = fill(api, caller);
-
-            assertEquals(1, count(headers, "Sec-Ch-Ua"));
-            assertEquals(1, count(headers, "Sec-Ch-Ua-Platform"));
-            assertFalse(headers.get("Sec-Ch-Ua").contains("99"));
-            assertFalse("\"Windows\"".equals(headers.get("Sec-Ch-Ua-Platform")));
-            assertEquals(((Impersonator) api).getUserAgent(), headers.get("User-Agent"));
-        }
-    }
-
-    /**
-     * A navigation the caller described themselves - mode set to navigate, the rest left alone -
-     * still gets the navigation-only defaults. Only a request described as something else goes
-     * without them.
-     */
     public void testExplicitNavigationStillGetsNavigationDefaults() {
-        for (ImpersonatorApi api : new ImpersonatorApi[]{
-                ImpersonatorFactory.macChrome(), ImpersonatorFactory.macFirefox()}) {
+        for (ImpersonatorApi api : profiles()) {
             Map<String, String> caller = new LinkedHashMap<>();
             caller.put("Sec-Fetch-Mode", "navigate");
             Map<String, String> headers = fill(api, caller);

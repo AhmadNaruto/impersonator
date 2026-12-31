@@ -33,7 +33,7 @@ public class GreaseEchTest extends TestCase {
         Set<String> encodings = new HashSet<>();
 
         for (int i = 0; i < 200; i++) {
-            byte[] ech = buildClientHelloExtensions(ImpersonatorFactory.macChrome())
+            byte[] ech = buildClientHelloExtensions(ImpersonatorFactory.firefoxAndroid())
                     .get(ExtensionType.encrypted_client_hello);
             assertNotNull("a browser that supports ECH always carries the extension", ech);
 
@@ -61,20 +61,8 @@ public class GreaseEchTest extends TestCase {
         assertEquals("every GREASE ECH must differ", 200, encodings.size());
     }
 
-    /** Safari sends no ECH extension, so none may be added for it. */
-    public void testProfileWithoutEchSendsNoExtension() throws Exception {
-        assertFalse(buildClientHelloExtensions(ImpersonatorFactory.macSafari())
-                .containsKey(ExtensionType.encrypted_client_hello));
-        assertFalse(buildClientHelloExtensions(ImpersonatorFactory.ios())
-                .containsKey(ExtensionType.encrypted_client_hello));
-    }
-
     public void testEveryEchProfileCarriesTheExtension() throws Exception {
-        assertTrue(buildClientHelloExtensions(ImpersonatorFactory.macChrome())
-                .containsKey(ExtensionType.encrypted_client_hello));
-        assertTrue(buildClientHelloExtensions(ImpersonatorFactory.macFirefox())
-                .containsKey(ExtensionType.encrypted_client_hello));
-        assertTrue(buildClientHelloExtensions(ImpersonatorFactory.android())
+        assertTrue(buildClientHelloExtensions(ImpersonatorFactory.firefoxAndroid())
                 .containsKey(ExtensionType.encrypted_client_hello));
     }
 

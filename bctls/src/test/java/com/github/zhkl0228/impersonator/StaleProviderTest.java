@@ -24,7 +24,7 @@ public class StaleProviderTest extends TestCase {
     private static final String HOST = "www.cloudflare.com";
 
     public void testContextIgnoresWhateverIsRegisteredUnderTheName() throws Exception {
-        ImpersonatorApi api = ImpersonatorFactory.macSafari();
+        ImpersonatorApi api = ImpersonatorFactory.firefoxAndroid();
         Provider registered = Security.getProvider(BouncyCastleJsseProvider.PROVIDER_NAME);
         @SuppressWarnings("deprecation")
         Provider leftover = new Provider(BouncyCastleJsseProvider.PROVIDER_NAME, 0, "left behind by a previous deployment") {

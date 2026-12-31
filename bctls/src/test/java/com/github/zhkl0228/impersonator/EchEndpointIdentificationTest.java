@@ -36,7 +36,7 @@ public class EchEndpointIdentificationTest extends TestCase {
         assertNotNull(HOST + " should publish an ECHConfigList", echConfigList);
         final byte[] corrupted = corruptPublicKey(echConfigList);
 
-        ImpersonatorApi api = ImpersonatorFactory.macChrome();
+        ImpersonatorApi api = ImpersonatorFactory.firefoxAndroid();
         api.setEchConfigProvider(host -> corrupted);
         SSLContext context = api.newSSLContext(null, null);
 
@@ -78,7 +78,7 @@ public class EchEndpointIdentificationTest extends TestCase {
         assertNotNull(HOST + " should publish an ECHConfigList", echConfigList);
         final byte[] corrupted = corruptPublicKey(echConfigList);
 
-        ImpersonatorApi api = ImpersonatorFactory.macChrome();
+        ImpersonatorApi api = ImpersonatorFactory.firefoxAndroid();
         api.setEchConfigProvider(host -> corrupted);
         SSLContext context = api.newSSLContext(null, null);
 

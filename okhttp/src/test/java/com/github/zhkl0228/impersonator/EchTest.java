@@ -105,7 +105,7 @@ public class EchTest extends TestCase {
         unknownKem[2 + 4 + 1] = (byte) 0xff;
         unknownKem[2 + 4 + 2] = (byte) 0xff;
 
-        ImpersonatorFactory api = (ImpersonatorFactory) ImpersonatorFactory.macChrome();
+        ImpersonatorFactory api = (ImpersonatorFactory) ImpersonatorFactory.firefoxAndroid();
         assertNotNull("the lookup should find a config before the rejection",
                 api.getEchConfigList("crypto.cloudflare.com"));
 
@@ -117,7 +117,7 @@ public class EchTest extends TestCase {
 
     /** Structurally broken retry_configs are still an error: they are a sample worth reporting. */
     public void testMalformedRetryConfigsAreRefused() {
-        ImpersonatorFactory api = (ImpersonatorFactory) ImpersonatorFactory.macChrome();
+        ImpersonatorFactory api = (ImpersonatorFactory) ImpersonatorFactory.firefoxAndroid();
         try {
             api.onEchRejected("crypto.cloudflare.com", new byte[]{0x00, 0x7f, (byte) 0xfe, 0x0d});
             fail("expected the malformed retry_configs to be refused");
@@ -156,30 +156,9 @@ public class EchTest extends TestCase {
         }
     }
 
-    /**
-     * Safari does not do ECH, so its profile sends no ECH extension at all. Installing a config
-     * lookup must be refused rather than adding an extension the real browser never sends, and the
-     * profile has to say so beforehand, so that generic setup code does not have to carry a list of
-     * which browsers do ECH.
-     */
-    public void testEchOnANonEchProfileIsRefused() {
-        ImpersonatorApi api = ImpersonatorFactory.macSafari();
-        assertFalse(api.isEchSupported());
-        try {
-            api.setEchConfigProvider(host -> new byte[0]);
-            fail("expected the provider to be refused");
-        } catch (UnsupportedOperationException e) {
-            assertTrue(String.valueOf(e.getMessage()),
-                    String.valueOf(e.getMessage()).contains("does not support Encrypted Client Hello"));
-        }
-    }
-
-    /** The profiles that do ECH say so, which is what makes the guard above usable. */
+    /** The profiles that do ECH say so. */
     public void testTheEchProfilesReportThatTheySupportIt() {
-        assertTrue(ImpersonatorFactory.macChrome().isEchSupported());
-        assertTrue(ImpersonatorFactory.android().isEchSupported());
-        assertTrue(ImpersonatorFactory.macFirefox().isEchSupported());
-        assertFalse(ImpersonatorFactory.ios().isEchSupported());
+        assertTrue(ImpersonatorFactory.firefoxAndroid().isEchSupported());
     }
 
     /**
@@ -204,7 +183,7 @@ public class EchTest extends TestCase {
     }
 
     private static String trace(ApiCustomizer customizer, X509TrustManager trustManager) throws Exception {
-        ImpersonatorApi api = ImpersonatorFactory.macChrome();
+        ImpersonatorApi api = ImpersonatorFactory.firefoxAndroid();
         if (customizer != null) {
             customizer.customize(api);
         }

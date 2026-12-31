@@ -27,7 +27,7 @@ public class TrustManagerTest extends TestCase {
     /** An unconfigured client gets the platform root store, so a self signed certificate is refused. */
     public void testSelfSignedIsRefusedByDefault() {
         try {
-            int code = get(OkHttpClientFactory.create(ImpersonatorFactory.macChrome()).newHttpClient(), SELF_SIGNED);
+            int code = get(OkHttpClientFactory.create(ImpersonatorFactory.firefoxAndroid()).newHttpClient(), SELF_SIGNED);
             fail("expected the self signed certificate to be refused, got HTTP " + code);
         } catch (IOException e) {
             // The trust manager's CertificateException reaches the wire as this alert.
@@ -39,7 +39,7 @@ public class TrustManagerTest extends TestCase {
 
     /** The same client reaches a properly signed server, so the refusal above is about the chain. */
     public void testAValidCertificateIsAcceptedByDefault() throws IOException {
-        assertEquals(200, get(OkHttpClientFactory.create(ImpersonatorFactory.macChrome()).newHttpClient(), VALID));
+        assertEquals(200, get(OkHttpClientFactory.create(ImpersonatorFactory.firefoxAndroid()).newHttpClient(), VALID));
     }
 
     /**
@@ -47,7 +47,7 @@ public class TrustManagerTest extends TestCase {
      * trust manager that allows it; the library no longer ships one.
      */
     public void testSelfSignedIsReachedWhenTrustingEverythingIsAskedFor() throws IOException {
-        OkHttpClient client = OkHttpClientFactory.create(ImpersonatorFactory.macChrome())
+        OkHttpClient client = OkHttpClientFactory.create(ImpersonatorFactory.firefoxAndroid())
                 .newHttpClient(null, new TrustManager[]{new TrustAll()}, null);
         assertEquals(200, get(client, SELF_SIGNED));
     }

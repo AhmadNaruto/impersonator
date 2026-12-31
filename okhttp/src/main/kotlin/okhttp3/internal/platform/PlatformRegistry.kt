@@ -25,10 +25,10 @@ object PlatformRegistry {
     }
 
   fun findPlatform(): Platform {
-    // impersonator only vendors okhttp's jvmMain sources, so the Android platforms are absent.
-    // Fail loudly instead of silently falling through to the JVM platform on Dalvik/ART.
+    // Enable Android/ART execution: Jdk9Platform handles SSLParameters.applicationProtocols
+    // on BCSSLSocket (API 29+) and Platform.platformTrustManager() loads AndroidCAStore.
     if ("Dalvik" == System.getProperty("java.vm.name")) {
-      throw UnsupportedOperationException("Android platform does not support ${Platform::class.java.name}")
+      return Jdk9Platform.buildIfSupported() ?: Platform()
     }
 
     if (isBouncyCastlePreferred) {
@@ -57,5 +57,5 @@ object PlatformRegistry {
   }
 
   val isAndroid: Boolean
-    get() = false
+    get() = "Dalvik" == System.getProperty("java.vm.name")
 }

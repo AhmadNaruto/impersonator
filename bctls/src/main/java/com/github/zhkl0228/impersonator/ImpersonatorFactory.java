@@ -133,24 +133,8 @@ public abstract class ImpersonatorFactory implements Impersonator, ImpersonatorA
         }
     }
 
-    public static ImpersonatorApi macChrome() {
-        return new MacChrome();
-    }
-
-    public static ImpersonatorApi macSafari() {
-        return MacSafari.newMacSafari();
-    }
-
-    public static ImpersonatorApi macFirefox() {
-        return new MacFirefox();
-    }
-
-    public static ImpersonatorApi ios() {
-        return MacSafari.newIOS();
-    }
-
-    public static ImpersonatorApi android() {
-        return new Android();
+    public static ImpersonatorApi firefoxAndroid() {
+        return new FirefoxAndroid();
     }
 
     /**

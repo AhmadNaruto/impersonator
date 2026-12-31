@@ -60,7 +60,7 @@ public class HandshakeClosedMessageTest extends TestCase {
     }
 
     public void testWithoutEch() {
-        ImpersonatorApi api = ImpersonatorFactory.macChrome();
+        ImpersonatorApi api = ImpersonatorFactory.firefoxAndroid();
         api.setEchConfigProvider(null);
         assertEquals("handshake_failure(40); the connection was closed without an alert during the handshake,"
                         + " in state CS_CLIENT_HELLO, before a complete handshake message from the server;"
@@ -69,7 +69,7 @@ public class HandshakeClosedMessageTest extends TestCase {
     }
 
     public void testWithEch() {
-        ImpersonatorApi api = ImpersonatorFactory.macChrome();
+        ImpersonatorApi api = ImpersonatorFactory.firefoxAndroid();
         api.setEchConfigProvider(host -> ECH_CONFIG_LIST);
         assertEquals("handshake_failure(40); the connection was closed without an alert during the handshake,"
                         + " in state CS_CLIENT_HELLO, before a complete handshake message from the server;"
